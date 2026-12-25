@@ -1,0 +1,70 @@
+---
+import { getImage } from 'astro:assets';
+import SiteHeader from '../components/SiteHeader.astro';
+import site from '../data/site.json';
+import { resolveUploadImage } from '../utils/images';
+import '../styles/global.css';
+
+interface Props {
+  title?: string;
+  description?: string;
+  compactHeader?: boolean;
+}
+
+const {
+  title,
+  description = site.bio || site.tagline,
+  compactHeader = false,
+} = Astro.props;
+
+const pageTitle = title ? `${title} · ${site.siteTitle}` : `${site.siteTitle} · ${site.nickname}`;
+
+const bgMetadata = resolveUploadImage(site.backgroundImage);
+const optimizedBg = bgMetadata
+  ? await getImage({ src: bgMetadata, format: 'webp', width: 1920, quality: 80 })
+  : undefined;
+
+const canonicalUrl = Astro.site ? new URL(Astro.url.pathname, Astro.site).toString() : undefined;
+const currentYear = new Date().getFullYear();
+---
+
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>{pageTitle}</title>
+    <meta name="description" content={description} />
+    {canonicalUrl && <link rel="canonical" href={canonicalUrl} />}
+    <meta property="og:title" content={pageTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content="website" />
+    {canonicalUrl && <meta property="og:url" content={canonicalUrl} />}
+  </head>
+  <body>
+    <div
+      class="site-backdrop"
+      style={optimizedBg ? `background-image: url('${optimizedBg.src}');` : undefined}
+      aria-hidden="true"
+    ></div>
+
+    <div class="page-shell">
+      <div class="paper-sheet">
+        <SiteHeader compact={compactHeader} />
+
+        <main>
+          <slot />
+        </main>
+
+        <footer class="site-footer">
+          <span>&copy; {currentYear} {site.nickname}</span>
+          {site.footerNote && <span>{site.footerNote}</span>}
+        </footer>
+      </div>
+    </div>
+
+    <!-- 二期扩展预留位：独立悬浮小组件（如 BGM 播放器）挂载点 -->
+    <div id="floating-widget-slot" hidden aria-hidden="true"></div>
+  </body>
+</html>

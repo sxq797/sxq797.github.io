@@ -1,0 +1,21 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import PostListItem from '../components/PostListItem.astro';
+import { getPublishedPosts } from '../utils/posts';
+
+const posts = await getPublishedPosts();
+---
+
+<BaseLayout compactHeader={false}>
+  {
+    posts.length === 0 ? (
+      <p class="empty-note">还没有公开的日记。</p>
+    ) : (
+      <ul class="post-list">
+        {posts.map((post) => (
+          <PostListItem post={post} />
+        ))}
+      </ul>
+    )
+  }
+</BaseLayout>

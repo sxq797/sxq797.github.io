@@ -1,0 +1,37 @@
+---
+import { Calendar } from '@lucide/astro';
+import { formatDate, getPostExcerpt, type PostEntry } from '../utils/posts';
+
+interface Props {
+  post: PostEntry;
+}
+
+const { post } = Astro.props;
+const dateStr = formatDate(post.data.date);
+const excerpt = getPostExcerpt(post.data.summary, post.body);
+---
+
+<li class="post-item">
+  <div class="post-meta-line">
+    <time class="meta-date" datetime={dateStr}>
+      <Calendar size={13} stroke-width={1.75} />
+      <span>{dateStr}</span>
+    </time>
+
+    {
+      post.data.tags.length > 0 && (
+        <span class="tag-inline-list" aria-label="文章标签">
+          {post.data.tags.map((tag) => (
+            <a href={`/tags/${encodeURIComponent(tag)}/`} class="tag-plain">#{tag}</a>
+          ))}
+        </span>
+      )
+    }
+  </div>
+
+  <h2 class="post-item-title">
+    <a href={`/posts/${post.id}/`}>{post.data.title}</a>
+  </h2>
+
+  {excerpt && <p class="post-item-summary">{excerpt}</p>}
+</li>

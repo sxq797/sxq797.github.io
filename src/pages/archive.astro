@@ -1,0 +1,68 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { getDateParts, getPublishedPosts, type PostEntry } from '../utils/posts';
+
+const posts = await getPublishedPosts();
+
+interface MonthBucket {
+  month: string;
+  entries: Array<{ post: PostEntry; monthDay: string }>;
+}
+
+interface YearBucket {
+  year: string;
+  months: MonthBucket[];
+}
+
+const archiveTree: YearBucket[] = [];
+
+for (const post of posts) {
+  const { year, month, monthDay } = getDateParts(post.data.date);
+  let yearGroup = archiveTree.find((y) => y.year === year);
+  if (!yearGroup) {
+    yearGroup = { year, months: [] };
+    archiveTree.push(yearGroup);
+  }
+  let monthGroup = yearGroup.months.find((m) => m.month === month);
+  if (!monthGroup) {
+    monthGroup = { month, entries: [] };
+    yearGroup.months.push(monthGroup);
+  }
+  monthGroup.entries.push({ post, monthDay });
+}
+---
+
+<BaseLayout title="归档" compactHeader={true}>
+  <h1 class="page-heading">归档</h1>
+  <p class="page-subnote">共 {posts.length} 篇</p>
+
+  {
+    archiveTree.length === 0 ? (
+      <p class="empty-note">暂无归档记录。</p>
+    ) : (
+      archiveTree.map((yearGroup) => (
+        <section class="archive-year-block" aria-labelledby={`year-${yearGroup.year}`}>
+          <h2 class="archive-year-title" id={`year-${yearGroup.year}`}>
+            {yearGroup.year} 年
+          </h2>
+
+          {yearGroup.months.map((monthGroup) => (
+            <div class="archive-month-group">
+              <h3 class="archive-month-label">{Number(monthGroup.month)} 月</h3>
+              <ul class="archive-entries">
+                {monthGroup.entries.map(({ post, monthDay }) => (
+                  <li class="archive-entry">
+                    <time class="archive-day">{monthDay}</time>
+                    <a href={`/posts/${post.id}/`} class="archive-link">
+                      {post.data.title}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </section>
+      ))
+    )
+  }
+</BaseLayout>

@@ -1,0 +1,79 @@
+---
+import { Image } from 'astro:assets';
+import { BookOpen, Calendar, Tag } from '@lucide/astro';
+import site from '../data/site.json';
+import { resolveUploadImage } from '../utils/images';
+
+interface Props {
+  compact?: boolean;
+}
+
+const { compact = false } = Astro.props;
+const pathname = Astro.url.pathname;
+
+const isHome = pathname === '/';
+const isArchive = pathname.startsWith('/archive');
+const isTags = pathname.startsWith('/tags');
+
+const avatarImage = resolveUploadImage(site.avatar);
+---
+
+<header class:list={['site-header', { 'site-header--compact': compact }]}>
+  {
+    compact ? (
+      <div class="compact-top">
+        <a href="/" class="compact-brand">{site.nickname}</a>
+        <nav class="site-nav" aria-label="主导航">
+          <a href="/" class:list={['nav-link', { 'is-active': isHome }]}>
+            <BookOpen size={14} stroke-width={1.75} />
+            <span>日记</span>
+          </a>
+          <a href="/archive/" class:list={['nav-link', { 'is-active': isArchive }]}>
+            <Calendar size={14} stroke-width={1.75} />
+            <span>归档</span>
+          </a>
+          <a href="/tags/" class:list={['nav-link', { 'is-active': isTags }]}>
+            <Tag size={14} stroke-width={1.75} />
+            <span>标签</span>
+          </a>
+        </nav>
+      </div>
+    ) : (
+      <>
+        <div class="profile-row">
+          {avatarImage && (
+            <Image
+              src={avatarImage}
+              alt={`${site.nickname}的头像`}
+              width={136}
+              height={136}
+              format="webp"
+              class="profile-avatar"
+            />
+          )}
+          <div class="profile-meta">
+            <h1 class="profile-name">{site.nickname}</h1>
+            {site.tagline && <p class="profile-tagline">{site.tagline}</p>}
+            {site.bio && <p class="profile-bio">{site.bio}</p>}
+          </div>
+        </div>
+
+        <!-- 二期扩展预留位：可在导航栏右侧无缝接入纯静态搜索入口（如 Pagefind） -->
+        <nav class="site-nav" aria-label="主导航">
+          <a href="/" class:list={['nav-link', { 'is-active': isHome }]}>
+            <BookOpen size={14} stroke-width={1.75} />
+            <span>日记</span>
+          </a>
+          <a href="/archive/" class:list={['nav-link', { 'is-active': isArchive }]}>
+            <Calendar size={14} stroke-width={1.75} />
+            <span>归档</span>
+          </a>
+          <a href="/tags/" class:list={['nav-link', { 'is-active': isTags }]}>
+            <Tag size={14} stroke-width={1.75} />
+            <span>标签</span>
+          </a>
+        </nav>
+      </>
+    )
+  }
+</header>

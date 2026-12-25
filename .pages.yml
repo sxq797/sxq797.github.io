@@ -1,0 +1,74 @@
+media:
+  input: src/assets/uploads
+  output: ../../assets/uploads
+  extensions: [jpg, jpeg, png, webp, gif, avif]
+
+content:
+  - name: posts
+    label: 日记文章
+    type: collection
+    path: src/content/posts
+    filename: "{year}-{month}-{day}-{primary}.md"
+    view:
+      fields: [title, date, draft, tags]
+      primary: title
+      sort: [date]
+      default:
+        sort: date
+        order: desc
+    fields:
+      - name: title
+        label: 标题
+        type: string
+        required: true
+      - name: date
+        label: 发布日期
+        type: date
+        required: true
+      - name: summary
+        label: 简短摘要
+        type: text
+        description: 显示在首页列表中，留空则自动截取正文开头
+      - name: cover
+        label: 顶部配图（可选）
+        type: image
+      - name: tags
+        label: 分类标签
+        type: string
+        list: true
+      - name: draft
+        label: 存为草稿（开启后不在公开网页显示）
+        type: boolean
+        default: false
+      - name: body
+        label: 日记正文
+        type: rich-text
+
+  - name: site
+    label: 个人资料与外观
+    type: file
+    path: src/data/site.json
+    fields:
+      - name: siteTitle
+        label: 网站标题（浏览器标签栏）
+        type: string
+        required: true
+      - name: nickname
+        label: 昵称
+        type: string
+        required: true
+      - name: tagline
+        label: 个性签名
+        type: string
+      - name: bio
+        label: 个人简介
+        type: text
+      - name: avatar
+        label: 个人头像
+        type: image
+      - name: backgroundImage
+        label: 全屏淡雅背景图
+        type: image
+      - name: footerNote
+        label: 页脚简短文字
+        type: string

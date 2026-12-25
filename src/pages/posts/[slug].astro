@@ -1,0 +1,103 @@
+---
+import { Image } from 'astro:assets';
+import { render } from 'astro:content';
+import { Calendar } from '@lucide/astro';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import {
+  formatDate,
+  getPostExcerpt,
+  getPublishedPosts,
+  type PostEntry,
+} from '../../utils/posts';
+
+export async function getStaticPaths() {
+  const posts = await getPublishedPosts();
+  return posts.map((post, index) => ({
+    params: { slug: post.id },
+    props: {
+      post,
+      newerPost: index > 0 ? posts[index - 1] : undefined,
+      olderPost: index < posts.length - 1 ? posts[index + 1] : undefined,
+    },
+  }));
+}
+
+interface Props {
+  post: PostEntry;
+  newerPost?: PostEntry;
+  olderPost?: PostEntry;
+}
+
+const { post, newerPost, olderPost } = Astro.props;
+const { Content } = await render(post);
+const dateStr = formatDate(post.data.date);
+const description = getPostExcerpt(post.data.summary, post.body);
+---
+
+<BaseLayout title={post.data.title} description={description} compactHeader={true}>
+  <article>
+    <header class="article-header">
+      <div class="post-meta-line">
+        <time class="meta-date" datetime={dateStr}>
+          <Calendar size={13} stroke-width={1.75} />
+          <span>{dateStr}</span>
+        </time>
+
+        {
+          post.data.tags.length > 0 && (
+            <span class="tag-inline-list" aria-label="文章标签">
+              {post.data.tags.map((tag) => (
+                <a href={`/tags/${encodeURIComponent(tag)}/`} class="tag-plain">
+                  #{tag}
+                </a>
+              ))}
+            </span>
+          )
+        }
+      </div>
+
+      <h1 class="article-title">{post.data.title}</h1>
+    </header>
+
+    {
+      post.data.cover && (
+        <figure class="article-cover">
+          <Image
+            src={post.data.cover}
+            alt={post.data.title}
+            width={1100}
+            format="webp"
+          />
+        </figure>
+      )
+    }
+
+    <div class="prose">
+      <Content />
+    </div>
+
+    {
+      (newerPost || olderPost) && (
+        <nav class="article-pager" aria-label="相邻日记导航">
+          <div>
+            {newerPost && (
+              <a href={`/posts/${newerPost.id}/`} class="pager-link">
+                ← 较新一篇：{newerPost.data.title}
+              </a>
+            )}
+          </div>
+          <div>
+            {olderPost && (
+              <a href={`/posts/${olderPost.id}/`} class="pager-link">
+                较早一篇：{olderPost.data.title} →
+              </a>
+            )}
+          </div>
+        </nav>
+      )
+    }
+
+    <!-- 二期扩展预留位：静态评论组件挂载区（第一版保持静默隐藏） -->
+    <section id="comments-slot" hidden aria-hidden="true"></section>
+  </article>
+</BaseLayout>
