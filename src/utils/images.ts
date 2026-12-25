@@ -14,7 +14,12 @@ export function resolveUploadImage(rawPath?: string | null): ImageMetadata | und
   const trimmed = rawPath.trim();
   if (!trimmed) return undefined;
 
-  const normalized = trimmed.replace(/\\/g, '/');
+  let normalized = trimmed.replace(/\\/g, '/');
+  try {
+    normalized = decodeURIComponent(normalized);
+  } catch {
+    // 保持原路径
+  }
   const marker = 'assets/uploads/';
   const markerIndex = normalized.indexOf(marker);
 

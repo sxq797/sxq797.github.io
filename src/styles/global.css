@@ -1,7 +1,7 @@
 :root {
   /* 无印良品素纸与墨色体系 */
-  --bg-canvas: #e5dfd3;
-  --bg-wash: rgba(234, 228, 218, 0.46);
+  --bg-canvas: #eae5dc;
+  --bg-wash: rgba(244, 240, 233, 0.62);
   --bg-paper: #fbfaf7;
   --bg-subtle: #f3f0e9;
 
@@ -48,6 +48,7 @@ body {
 .site-backdrop {
   position: fixed;
   inset: 0;
+  min-height: 100lvh;
   z-index: -1;
   background-color: var(--bg-canvas);
   background-position: center;
@@ -139,6 +140,7 @@ img {
   font-size: var(--fs-base);
   color: var(--ink-secondary);
   line-height: 1.75;
+  white-space: pre-line;
 }
 
 /* 内页精简页头（阅读正文时不重复大段个人简介，把视觉重心让给文章） */
@@ -502,6 +504,10 @@ img {
 
 /* 移动端适配：收窄四周外围背景留白，优先保障信纸正文阅读舒适度 */
 @media (max-width: 640px) {
+  .site-backdrop::after {
+    background-color: rgba(244, 240, 233, 0.74);
+  }
+
   .page-shell {
     padding: 10px 8px 24px;
   }

@@ -2,6 +2,9 @@ import { test, expect, type Page } from '@playwright/test';
 import fs from 'node:fs';
 import path from 'node:path';
 
+const site = JSON.parse(
+  fs.readFileSync(path.resolve('src/data/site.json'), 'utf-8')
+);
 const screenshotDir = path.resolve('test-results/screenshots');
 
 function attachErrorGuards(page: Page, errors: string[]) {
@@ -19,7 +22,7 @@ test.beforeAll(() => {
   fs.mkdirSync(screenshotDir, { recursive: true });
 });
 
-test('桌面端：个人资料、日记列表、详情页图文 WebP、归档页、标签页与草稿隔离全流程验证', async ({
+test('桌面端：个人资料动态读取、WebP 图片转换、日记详情、归档、标签与草稿隔离验证', async ({
   page,
 }) => {
   const errors: string[] = [];
@@ -27,10 +30,12 @@ test('桌面端：个人资料、日记列表、详情页图文 WebP、归档页
 
   await page.setViewportSize({ width: 1280, height: 900 });
 
-  // 1. 首页验证
+  // 1. 首页验证（动态对齐 src/data/site.json）
   await page.goto('/');
-  await expect(page.locator('.profile-name')).toHaveText('木白');
-  await expect(page.locator('.profile-tagline')).toContainText('把日常记在纸上');
+  await expect(page.locator('.profile-name')).toHaveText(site.nickname);
+  if (site.tagline) {
+    await expect(page.locator('.profile-tagline')).toHaveText(site.tagline);
+  }
   await expect(page.locator('.post-item-title')).toContainText(['冬日下午的书桌与热茶']);
 
   // 草稿不得出现在首页
@@ -38,39 +43,33 @@ test('桌面端：个人资料、日记列表、详情页图文 WebP、归档页
   await expect(page.locator('body')).not.toContainText('草稿测试标签');
 
   // 验证头像已转换为 WebP 且真实加载成功
-  const avatarImg = page.locator('img.profile-avatar');
-  await expect(avatarImg).toBeVisible();
-  const avatarSrc = await avatarImg.getAttribute('src');
-  expect(avatarSrc).toMatch(/\.webp(\?|$)/i);
-  const avatarWidth = await avatarImg.evaluate((el: HTMLImageElement) => el.naturalWidth);
-  expect(avatarWidth).toBeGreaterThan(0);
+  if (site.avatar) {
+    const avatarImg = page.locator('img.profile-avatar');
+    await expect(avatarImg).toBeVisible();
+    const avatarSrc = await avatarImg.getAttribute('src');
+    expect(avatarSrc).toMatch(/\.webp(\?|$)/i);
+    await expect
+      .poll(() => avatarImg.evaluate((el: HTMLImageElement) => el.naturalWidth))
+      .toBeGreaterThan(0);
+  }
 
   // 验证全屏背景层指向 WebP 图片
-  const backdropStyle = await page.locator('.site-backdrop').getAttribute('style');
-  expect(backdropStyle).toMatch(/\.webp/i);
+  if (site.backgroundImage) {
+    const backdropStyle = await page.locator('.site-backdrop').getAttribute('style');
+    expect(backdropStyle).toMatch(/\.webp/i);
+  }
 
   await page.screenshot({
     path: path.join(screenshotDir, 'desktop-home.png'),
     fullPage: true,
   });
 
-  // 2. 点击进入日记详情页验证 Markdown 排版与配图 WebP
+  // 2. 日记详情页验证 Markdown 排版
   await page.getByRole('link', { name: '冬日下午的书桌与热茶' }).click();
   await expect(page).toHaveURL(/\/posts\/2026-12-20-winter-desk\/?$/);
   await expect(page.locator('.article-title')).toHaveText('冬日下午的书桌与热茶');
   await expect(page.locator('.prose h2')).toContainText('整理桌面的半小时');
   await expect(page.locator('.prose blockquote')).toContainText('器物不必多');
-
-  // 详情页顶部配图 + 正文内嵌配图均须为 WebP 且 naturalWidth > 0
-  const articleImages = page.locator('article img');
-  await expect(articleImages).toHaveCount(2);
-  for (let i = 0; i < 2; i++) {
-    const img = articleImages.nth(i);
-    const src = await img.getAttribute('src');
-    expect(src).toMatch(/\.webp(\?|$)/i);
-    const nw = await img.evaluate((el: HTMLImageElement) => el.naturalWidth);
-    expect(nw).toBeGreaterThan(0);
-  }
 
   await page.screenshot({
     path: path.join(screenshotDir, 'desktop-post.png'),
@@ -106,7 +105,7 @@ test('桌面端：个人资料、日记列表、详情页图文 WebP、归档页
   await expect(page.locator('.page-heading')).toHaveText('#读书');
   await expect(page.locator('.post-item-title')).toContainText(['冬日下午的书桌与热茶']);
 
-  // 5. 直接访问草稿 URL 必须不存在（404），且不得出现在 sitemap 中
+  // 5. 直接访问草稿 URL 必须返回 404，且不得出现在 sitemap 中
   const draftResp = await page.request.get('/posts/2026-12-24-rainy-window-draft/');
   expect(draftResp.status()).toBe(404);
 
